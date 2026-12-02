@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slingshot – a gravity puzzle game</title>
+<style>
+  :root { --bg: #14102b; --panel: #1e1840; --ink: #f1ecff; --muted: #a79fd0; --probe: #ffe9a3; --goal: #3fd0b6; --bad: #ff8a7a; --line: #3a3170; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; min-height: 100vh; background: var(--bg); color: var(--ink); font-family: "Avenir Next", "Century Gothic", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.8rem; margin: 4px 0 2px; letter-spacing: .5px; }
+  .sub { margin: 0 0 12px; color: var(--muted); }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .95rem; color: var(--muted); }
+  .stars { color: var(--probe); letter-spacing: 2px; }
+  canvas { width: 100%; height: auto; display: block; border: 2px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: #0e0a21; }
+  #msg { min-height: 1.6em; margin: 12px 2px 0; font-weight: 700; }
+  #msg.good { color: var(--goal); } #msg.bad { color: var(--bad); }
+  .note { margin: 6px 2px 0; color: var(--muted); font-size: .93rem; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button { font: inherit; font-weight: 700; padding: 11px 20px; border: 2px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
+  button:hover { background: var(--panel); }
+  button.primary { background: var(--probe); color: #231a00; border-color: var(--probe); }
+  button:disabled { opacity: .4; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--probe); outline-offset: 2px; }
+  @media (max-width: 560px) { h1 { font-size: 1.5rem; } button { flex: 1; } }
+
+  /* ---- TV / embed mode (?tv=1): no buttons, bigger text, board sized to fit the height ---- */
+  html.tv { font-size: 1.35vw; }
+  html.tv body { font-size: 1rem; padding: .8rem; }
+  html.tv main { max-width: none; }
+  html.tv .row { display: none; }
+  html.tv canvas { pointer-events: none; margin: 0 auto; width: min(100%, calc((100vh - 12rem) * 1.6)); }
+</style>
+</head>
+<body>
+<script>if (new URLSearchParams(location.search).has('tv')) document.documentElement.classList.add('tv');</script>
+<main>
+  <h1>Slingshot</h1>
+  <p class="sub">Use planetary gravity to bend your probe into the teal ring.</p>
+
+  <div class="bar">
+    <strong id="lvlTitle">Level 1</strong>
+    <span class="mono">Launches: <span id="tries">0</span></span>
+    <span class="mono" id="aimInfo">Speed 0 px/s</span>
+    <span class="stars" id="best" aria-label="Best stars"></span>
+  </div>
+
+  <canvas id="c" width="960" height="600" aria-label="Game field. Drag back from the probe, then release to launch."></canvas>
+
+  <p id="msg" role="status" aria-live="polite"></p>
+  <p class="note" id="note"></p>
+  <div class="row">
+    <button id="reset">Clear trail</button>
+    <button id="prev">Previous level</button>
+    <button class="primary" id="next" hidden>Next level</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  var W = 960, H = 600, DT = 1 / 120, GOAL_R = 24, MAX_PULL = 120, SPEED_PER_PX = 2.5, MAX_TIME = 14;
+  var M = 1e6;
+  var TV = document.documentElement.classList.contains('tv');
+  // Each planet: x, y, radius, gravity strength, colour
+  var levels = [
+    { name: "First pull", start: [90, 510], goal: [870, 90], preview: 2.5,
+      planets: [[480, 300, 38, 2.2 * M, "#e0a458"]],
+      note: "Gravity pulls the probe toward every planet. Aim to one side and let the planet bend your path." },
+    { name: "Two bodies", start: [90, 300], goal: [880, 520], preview: 2.0,
+      planets: [[350, 350, 40, 2.5 * M, "#6aa6c9"], [650, 220, 45, 3 * M, "#b56a8a"]],
+      note: "Gravity weakens with the square of distance: double the distance, a quarter of the pull." },
+    { name: "Behind the giant", start: [100, 300], goal: [860, 300], preview: 1.5,
+      planets: [[480, 300, 55, 4 * M, "#8f8cd9"]],
+      note: "The goal is hidden behind a heavy planet. A straight shot will not work, so curve around it." },
+    { name: "Triple field", start: [80, 520], goal: [880, 80], preview: 1.2,
+      planets: [[300, 200, 35, 2 * M, "#e0a458"], [500, 420, 45, 3 * M, "#6aa6c9"], [720, 200, 40, 2.5 * M, "#b56a8a"]],
+      note: "With several planets, small changes in speed lead to very different paths." },
+    { name: "Balanced pair", start: [80, 300], goal: [880, 140], preview: 1.0,
+      planets: [[480, 150, 40, 3 * M, "#8f8cd9"], [480, 450, 40, 3 * M, "#e0a458"]],
+      note: "Between two equal planets the pulls cancel out. Off center, one side wins." },
+    { name: "Heavy and light", start: [80, 520], goal: [880, 100], preview: 0.8,
+      planets: [[250, 300, 60, 5 * M, "#6aa6c9"], [700, 300, 30, 1.5 * M, "#b56a8a"], [500, 100, 25, 1 * M, "#e0a458"]],
+      note: "Final level. A short preview means you have to predict the arc yourself." }
+  ];
+
+  var cv = document.getElementById("c"), ctx = cv.getContext("2d");
+  var msg = document.getElementById("msg"), nextBtn = document.getElementById("next");
+  var lvl = 0, tries = 0, state = "aim", probe = null, trails = [], drag = null;
+  var stars = makeStars(110), bestStars = loadBest(), last = 0;
+
+  function makeStars(n) { var a = [], s = 7; for (var i = 0; i < n; i++) { s = (s * 16807) % 2147483647; var x = s % W; s = (s * 16807) % 2147483647; var y = s % H; a.push([x, y, 0.5 + (s % 3) * 0.5]); } return a; }
+  function loadBest() { try { return JSON.parse(localStorage.getItem("slingshot-best") || "{}"); } catch (e) { return {}; } }
+  function saveBest() { if (TV) return; try { localStorage.setItem("slingshot-best", JSON.stringify(bestStars)); } catch (e) {} }
+  function starsText(n) { return n ? "★".repeat(n) + "☆".repeat(3 - n) : ""; }
+  function setMsg(t, c) { msg.textContent = t; msg.className = c || ""; }
+
+  function loadLevel(i) {
+    lvl = Math.max(0, Math.min(levels.length - 1, i));
+    var L = levels[lvl];
+    tries = 0; state = "aim"; probe = null; trails = []; drag = null;
+    document.getElementById("lvlTitle").textContent = "Level " + (lvl + 1) + " of " + levels.length + ": " + L.name;
+    document.getElementById("tries").textContent = 0;
+    document.getElementById("note").textContent = L.note;
+    document.getElementById("best").textContent = starsText(bestStars[lvl] || 0);
+    document.getElementById("aimInfo").textContent = "Speed 0 px/s";
+    document.getElementById("prev").disabled = lvl === 0;
+    nextBtn.hidden = true;
+    setMsg("Drag back from the probe, then release to launch.");
+    draw();
+  }
+
+  // Returns acceleration at (x, y), or null if the point is inside a planet
+  function accel(L, x, y) {
+    var ax = 0, ay = 0;
+    for (var i = 0; i < L.planets.length; i++) {
+      var p = L.planets[i], dx = p[0] - x, dy = p[1] - y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2);
+      if (d < p[2] + 4) return null;
+      var a = p[3] / (d2 + 900);
+      ax += a * dx / d; ay += a * dy / d;
+    }
+    return [ax, ay];
+  }
+
+  // Advance one step. Returns "hit", "crash", "lost" or null.
+  function step(L, b) {
+    var a = accel(L, b.x, b.y);
+    if (!a) return "crash";
+    b.vx += a[0] * DT; b.vy += a[1] * DT; b.x += b.vx * DT; b.y += b.vy * DT; b.t += DT;
+    if (Math.hypot(b.x - L.goal[0], b.y - L.goal[1]) < GOAL_R) return "hit";
+    if (b.x < -60 || b.x > W + 60 || b.y < -60 || b.y > H + 60 || b.t > MAX_TIME) return "lost";
+    return null;
+  }
+
+  function launchVelocity() {
+    if (!drag) return [0, 0];
+    return [-(drag.x - levels[lvl].start[0]) * SPEED_PER_PX, -(drag.y - levels[lvl].start[1]) * SPEED_PER_PX];
+  }
+
+  function launch() {
+    var v = launchVelocity(), L = levels[lvl];
+    probe = { x: L.start[0], y: L.start[1], vx: v[0], vy: v[1], t: 0, trail: [] };
+    tries++; document.getElementById("tries").textContent = tries;
+    state = "fly"; drag = null; setMsg(""); last = performance.now();
+  }
+
+  function finish(res) {
+    trails.push(probe.trail.slice()); if (trails.length > 3) trails.shift();
+    if (res === "hit") {
+      var n = tries <= 3 ? 3 : tries <= 7 ? 2 : 1;
+      if (n > (bestStars[lvl] || 0)) { bestStars[lvl] = n; saveBest(); }
+      document.getElementById("best").textContent = starsText(bestStars[lvl]);
+      state = "won";
+      var end = lvl >= levels.length - 1;
+      setMsg((end ? "Final ring reached" : "Ring reached") + " in " + tries + (tries === 1 ? " launch. " : " launches. ") + starsText(n), "good");
+      nextBtn.hidden = end;
+      if (!end) nextBtn.focus();
+    } else {
+      state = "aim";
+      setMsg(res === "crash" ? "Crashed into a planet. Lower the speed or aim wider." : "Drifted away. Faint trails show your last launches.", "bad");
+    }
+    probe = null; draw();
+  }
+
+  function loop(t) {
+    if (state === "fly") {
+      var L = levels[lvl], real = Math.min(0.05, (t - last) / 1000); last = t;
+      var n = Math.ceil(real / DT), res = null;
+      for (var i = 0; i < n && !res; i++) {
+        res = step(L, probe);
+        if (i % 3 === 0) probe.trail.push([probe.x, probe.y]);
+      }
+      if (res) { probe.trail.push([probe.x, probe.y]); finish(res); } else draw();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function draw() {
+    var L = levels[lvl];
+    ctx.fillStyle = "#0e0a21"; ctx.fillRect(0, 0, W, H);
+    stars.forEach(function (s) { ctx.fillStyle = "rgba(241,236,255," + (0.25 + s[2] * 0.25) + ")"; ctx.fillRect(s[0], s[1], s[2], s[2]); });
+
+    // planets with faint gravity rings
+    L.planets.forEach(function (p) {
+      for (var k = 1; k <= 3; k++) {
+        ctx.strokeStyle = "rgba(167,159,208," + (0.14 / k) + ")"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(p[0], p[1], p[2] + k * p[2] * 0.9, 0, 6.2832); ctx.stroke();
+      }
+      var g = ctx.createRadialGradient(p[0] - p[2] * 0.4, p[1] - p[2] * 0.4, p[2] * 0.1, p[0], p[1], p[2]);
+      g.addColorStop(0, "#ffffff"); g.addColorStop(0.25, p[4]); g.addColorStop(1, "#1a1238");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], p[2], 0, 6.2832); ctx.fill();
+    });
+
+    // goal ring
+    ctx.strokeStyle = "#3fd0b6"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(L.goal[0], L.goal[1], GOAL_R, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = "rgba(63,208,182,.35)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(L.goal[0], L.goal[1], GOAL_R + 9, 0, 6.2832); ctx.stroke();
+
+    // old trails
+    trails.forEach(function (tr, idx) {
+      ctx.fillStyle = "rgba(255,233,163," + (0.1 + 0.08 * idx) + ")";
+      tr.forEach(function (p, j) { if (j % 2 === 0) ctx.fillRect(p[0] - 1, p[1] - 1, 2, 2); });
+    });
+
+    // aiming: pull band + short preview arc
+    if (drag && state === "aim") {
+      var v = launchVelocity();
+      ctx.strokeStyle = "rgba(255,233,163,.5)"; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.moveTo(L.start[0], L.start[1]); ctx.lineTo(drag.x, drag.y); ctx.stroke(); ctx.setLineDash([]);
+      var b = { x: L.start[0], y: L.start[1], vx: v[0], vy: v[1], t: 0 }, steps = Math.round(L.preview / DT);
+      ctx.fillStyle = "#ffe9a3";
+      for (var i = 0; i < steps; i++) {
+        if (step(L, b)) break;
+        if (i % 8 === 0) { ctx.globalAlpha = 1 - i / steps; ctx.beginPath(); ctx.arc(b.x, b.y, 2.2, 0, 6.2832); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // live trail
+    if (probe) {
+      ctx.fillStyle = "rgba(255,233,163,.7)";
+      probe.trail.forEach(function (p, j) { if (j % 2 === 0) ctx.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); });
+    }
+
+    // probe
+    var pos = probe ? [probe.x, probe.y] : (drag ? [drag.x, drag.y] : L.start);
+    var glow = ctx.createRadialGradient(pos[0], pos[1], 2, pos[0], pos[1], 20);
+    glow.addColorStop(0, "rgba(255,233,163,.55)"); glow.addColorStop(1, "rgba(255,233,163,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(pos[0], pos[1], 20, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = "#ffe9a3"; ctx.beginPath(); ctx.arc(pos[0], pos[1], 7, 0, 6.2832); ctx.fill();
+    if (!probe && !drag) { // launch pad marker
+      ctx.strokeStyle = "rgba(255,233,163,.45)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(L.start[0], L.start[1], 16, 0, 6.2832); ctx.stroke();
+    }
+  }
+
+  // pointer input (mouse and touch)
+  function toCanvas(e) {
+    var r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  function clampPull(pt) {
+    var s = levels[lvl].start, dx = pt.x - s[0], dy = pt.y - s[1], d = Math.hypot(dx, dy);
+    if (d > MAX_PULL) { dx *= MAX_PULL / d; dy *= MAX_PULL / d; }
+    return { x: s[0] + dx, y: s[1] + dy };
+  }
+  function showSpeed() {
+    var v = launchVelocity();
+    document.getElementById("aimInfo").textContent = "Speed " + Math.round(Math.hypot(v[0], v[1])) + " px/s";
+  }
+  cv.addEventListener("pointerdown", function (e) {
+    if (state !== "aim") return;
+    var p = toCanvas(e), s = levels[lvl].start;
+    if (Math.hypot(p.x - s[0], p.y - s[1]) > 70) return;
+    cv.setPointerCapture(e.pointerId); drag = clampPull(p); showSpeed(); draw();
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!drag) return; drag = clampPull(toCanvas(e)); showSpeed(); draw();
+  });
+  function release() {
+    if (!drag) return;
+    var v = launchVelocity();
+    if (Math.hypot(v[0], v[1]) < 30) { drag = null; setMsg("Pull back farther to launch."); showSpeed(); draw(); return; }
+    launch();
+  }
+  cv.addEventListener("pointerup", release);
+  cv.addEventListener("pointercancel", function () { drag = null; showSpeed(); draw(); });
+
+  document.getElementById("reset").addEventListener("click", function () { if (state !== "fly") { trails = []; if (state === "won") loadLevel(lvl); else draw(); } });
+  document.getElementById("prev").addEventListener("click", function () { loadLevel(lvl - 1); });
+  nextBtn.addEventListener("click", function () { loadLevel(lvl + 1); });
+
+  // TV mode: the game plays itself. For each level it searches launch vectors, makes a
+  // wrong-looking attempt first (usually), then the winning one, then moves to the next level.
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function solve(L) {
+    var hits = [];
+    for (var m = 40; m <= MAX_PULL; m += 8) {
+      for (var a = 0; a < 360; a += 2) {
+        var ang = a * Math.PI / 180, dx = Math.cos(ang) * m, dy = Math.sin(ang) * m;
+        var b = { x: L.start[0], y: L.start[1], vx: -dx * SPEED_PER_PX, vy: -dy * SPEED_PER_PX, t: 0 }, res = null, n = 0;
+        while (!res && n++ < MAX_TIME / DT) res = step(L, b);
+        if (res === "hit") hits.push({ dx: dx, dy: dy, m: m });
+      }
+    }
+    return hits;
+  }
+  function pullTo(dx, dy) {            // animate the drag-back so the preview arc shows
+    return new Promise(function (resolve) {
+      var s = levels[lvl].start, t0 = performance.now();
+      (function f(now) {
+        var k = Math.min(1, (now - t0) / 900);
+        drag = { x: s[0] + dx * k, y: s[1] + dy * k }; showSpeed(); draw();
+        if (k < 1) requestAnimationFrame(f); else resolve();
+      })(t0);
+    });
+  }
+  async function attempt(dx, dy) {
+    await pullTo(dx, dy); await sleep(400); release();
+    while (state === "fly") await sleep(100);
+  }
+  async function demo() {
+    var n = levels.length, i = 0;
+    try { i = (parseInt(localStorage.getItem("slingshot-tv-level"), 10) || 0) % n; } catch (e) {}
+    while (true) {
+      try { localStorage.setItem("slingshot-tv-level", String((i + 1) % n)); } catch (e) {}
+      loadLevel(i);
+      setMsg("Demo: the computer is searching for a path. Scan the code to play!");
+      await sleep(1800);
+      var hits = solve(levels[lvl]);
+      if (hits.length) {
+        var sol = hits[Math.floor(Math.random() * hits.length)];
+        if (lvl > 0 || Math.random() < 0.5) {        // a near miss first
+          var ang = Math.atan2(sol.dy, sol.dx) + (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 10) * Math.PI / 180;
+          await attempt(Math.cos(ang) * sol.m, Math.sin(ang) * sol.m);
+          if (state === "aim") await sleep(2200);
+        }
+        if (state === "aim") await attempt(sol.dx, sol.dy);
+        await sleep(state === "won" ? 3500 : 1000);
+      }
+      i = (i + 1) % n;
+    }
+  }
+
+  loadLevel(0);
+  requestAnimationFrame(loop);
+  if (TV) demo();
+})();
+</script>
+</body>
+</html>
