@@ -1,0 +1,134 @@
+[
+  {
+    "type": "announcement",
+    "title": "Welcome!",
+    "body": "Welcome to the Math and Physics Hallway!",
+    "bg": "#1a1a2e",
+    "accent": "#00549E"
+  },
+  {
+    "type": "pdf",
+    "src": "/pdfs/SundayStudySessionFa26.pdf",
+    "full": false,
+    "duration": 6
+  },
+  {
+    "type": "pdf",
+    "src": "/pdfs/CalculatorLoanFlyer.pdf",
+    "full": false,
+    "duration": 8
+  },
+  {
+    "type": "announcement",
+    "title": "Upcoming Event",
+    "body": "The Astronomy Public Lecture Series will return on February 6th at 6:00pm in Ziegler Auditorium!",
+    "bg": "#16213e",
+    "accent": "#00549E"
+  },
+  {
+    "type": "faculty",
+    "name": "Austin Hinkel, Ph.D.",
+    "title": "Assistant Professor of Physics",
+    "department": "Department of Mathematics and Physics",
+    "photo": "faculty/hinkel.jpg",
+    "bio": "Professor Hinkel is currently studying data from the Gaia Space Telescope to explore the structure of the Milky Way Galaxy.  He is also interested in applying data science and mathematical modeling to interdisciplinary topics. Additionally, he is the director of the observatory on campus and the associated astronomy public lecture series where he hopes to make science more accessible to all.  When not teaching or wrangling data, Professor Hinkel enjoys soccer, hiking, spending time with his family, and learning new things. He joined TMU in 2023 after a short stint at Colorado College.",
+    "interests": [
+      "Physics Education",
+      "Astronomy",
+      "Data Science"
+    ],
+    "accent": "#00549E",
+    "bg": "#12121f",
+    "duration": 10
+  },
+  {
+    "type": "publication",
+    "title": "Exploding dice combinatorics",
+    "author": "Kyler L. Beaumont and Harold J. Smith",
+    "journal": "Parabola",
+    "year": "2025",
+    "url": "https://www.parabola.unsw.edu.au/#:~:text=Exploding%20dice%20combinatorics",
+    "accent": "#990000",
+    "bg": "#0e0e1a",
+    "duration": 10
+  },
+  {
+    "type": "nasa-image",
+    "queries": [
+      "nebula",
+      "galaxy",
+      "james webb",
+      "hubble",
+      "aurora",
+      "saturn",
+      "supernova"
+    ],
+    "bg": "#000000",
+    "duration": 16
+  },
+  {
+    "type": "app",
+    "title": "Minimizer Game",
+    "src": "apps/minimizer.html?tv=1",
+    "url": "https://tmu-math-physics.github.io/apps/minimizer.html",
+    "scan": "Scan to play",
+    "bg": "#090c11",
+    "duration": 20
+  },
+  {
+    "type": "weather",
+    "title": "Today's Weather",
+    "location": "Crestview Hills, KY",
+    "lat": 39.021,
+    "lon": -84.564,
+    "bg": "#0d1b2a",
+    "duration": 4
+  },
+  {
+    "type": "clock",
+    "title": "Current Time",
+    "timezone": "America/New_York",
+    "bg": "#1b1b2f",
+    "accent": "#a78bfa",
+    "duration": 3
+  },
+  {
+    "type": "app",
+    "title": "Slingshot",
+    "src": "apps/slingshot.html?tv=1",
+    "url": "https://tmu-math-physics.github.io/apps/slingshot.html",
+    "scan": "Scan to play",
+    "bg": "#14102b",
+    "duration": 21
+  },
+  {
+    "type": "publication",
+    "title": "Planetary defense in the introductory astronomy classroom: Visualizing Kepler’s laws",
+    "author": "Austin Hinkel",
+    "journal": "The Physics Teacher",
+    "year": "2026",
+    "url": "https://doi.org/10.1119/5.0312991",
+    "doi": "10.1119/5.0312991",
+    "accent": "#ff9913",
+    "bg": "#0e0e1a",
+    "duration": 10
+  },
+  {
+    "type": "publication",
+    "title": "Topological Fermi states in SiC nanoslabs driven by surface magnetism",
+    "author": "Dinesh Thapa et al.",
+    "journal": "Physical Chemistry Chemical Physics",
+    "year": "2026",
+    "url": "https://doi.org/10.1039/D6CP04222H",
+    "doi": "10.1039/D6CP04222H",
+    "accent": "#2dd4bf",
+    "bg": "#0e0e1a",
+    "duration": 10
+  },
+  {
+    "type": "pdf",
+    "src": "/pdfs/challenge20260302.pdf",
+    "full": false,
+    "duration": 12
+  }
+]
