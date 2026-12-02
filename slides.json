@@ -9,13 +9,13 @@
   {
     "type": "pdf",
     "src": "/pdfs/SundayStudySessionFa26.pdf",
-    "full": false,
+    "full": true,
     "duration": 6
   },
   {
     "type": "pdf",
     "src": "/pdfs/CalculatorLoanFlyer.pdf",
-    "full": false,
+    "full": true,
     "duration": 8
   },
   {
