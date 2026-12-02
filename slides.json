@@ -7,11 +7,14 @@
     "accent": "#00549E"
   },
   {
-    "type": "announcement",
-    "title": "Congrats!",
-    "body": "Congrats to Dr. Jyoti Saraswat on her promotion to Full Professor!",
-    "bg": "#1a1a2e",
-    "accent": "#00549E"
+    "type": "pdf",
+    "src": "/pdfs/SundayStudySessionFa26.pdf",
+    "duration": 6
+  },
+  {
+    "type": "pdf",
+    "src": "/pdfs/CalculatorLoanFlyer.pdf",
+    "duration": 8
   },
   {
     "type": "announcement",
@@ -19,18 +22,6 @@
     "body": "The Astronomy Public Lecture Series will return on February 6th at 6:00pm in Ziegler Auditorium!",
     "bg": "#16213e",
     "accent": "#00549E"
-  },
-  {
-    "type": "publication",
-    "title": "Lattice Engineering Novel 2D Monolayer in Zinc Pnictides",
-    "author": "Dinesh Thapa and Seong-Gon Kim",
-    "journal": "ACS Omega",
-    "year": "2025",
-    "url": "https://pubs.acs.org/doi/10.1021/acsomega.5c05775",
-    "doi": "10.1021/acsomega.5c05775",
-    "accent": "#e94560",
-    "bg": "#0e0e1a",
-    "duration": 10
   },
   {
     "type": "faculty",
@@ -71,7 +62,7 @@
       "supernova"
     ],
     "bg": "#000000",
-    "duration": 20
+    "duration": 16
   },
   {
     "type": "app",
@@ -80,7 +71,7 @@
     "url": "https://tmu-math-physics.github.io/apps/minimizer.html",
     "scan": "Scan to play",
     "bg": "#090c11",
-    "duration": 30
+    "duration": 20
   },
   {
     "type": "weather",
@@ -106,14 +97,7 @@
     "url": "https://tmu-math-physics.github.io/apps/slingshot.html",
     "scan": "Scan to play",
     "bg": "#14102b",
-    "duration": 45
-  },
-  {
-    "type": "announcement",
-    "title": "Congrats!",
-    "body": "Congrats to Dr. Bob Riehemann on a Center for Undergraduate Research in Mathematics grant!",
-    "bg": "#1a1a2e",
-    "accent": "#00549E"
+    "duration": 21
   },
   {
     "type": "publication",
@@ -142,6 +126,6 @@
   {
     "type": "pdf",
     "src": "/pdfs/challenge20260302.pdf",
-    "duration": 15
+    "duration": 12
   }
 ]
