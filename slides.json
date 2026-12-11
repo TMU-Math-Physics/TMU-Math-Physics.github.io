@@ -120,6 +120,18 @@
     "duration": 10
   },
   {
+    "type": "publication",
+    "title": "Visualizing Disequilibrium: Tracing Two-Point Correlations to Specific Spatial Structures in the Milky Way",
+    "author": "Austin Hinkel and Josephine Vanzant",
+    "journal": "The Open Journal of Astrophysics",
+    "year": "2026",
+    "url": "https://doi.org/10.33232/001c.168760",
+    "doi": "10.33232/001c.168760",
+    "accent": "#60a5fa",
+    "bg": "#0e0e1a",
+    "duration": 10
+  },
+  {
     "type": "pdf",
     "src": "/pdfs/challenge20260302.pdf",
     "full": false,
